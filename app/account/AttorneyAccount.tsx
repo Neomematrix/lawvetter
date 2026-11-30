@@ -1,4 +1,5 @@
 'use client';
+import PracticeStatesPicker from '../PracticeStatesPicker';
 import LanguagePicker from '../LanguagePicker';
 import ProfessionalWorkspaceSwitch from '../ProfessionalWorkspaceSwitch';
 import WebsiteBadgePanel from '../WebsiteBadgePanel';
@@ -50,7 +51,7 @@ export default function AttorneyAccount({onLogout,logoutBusy}:{onLogout:()=>void
  useEffect(()=>{if(claimTarget)claimSection.current?.scrollIntoView({block:'start',behavior:'smooth'});},[claimTarget?.bar]);
  async function save(e:FormEvent){
   e.preventDefault();if(!selected)return;setBusy(true);setMessage('');setError('');
-  try{await profileRequest({action:'save',bar:selected.bar_number,headline:selected.headline,bio:selected.bio,practiceAreas:selected.practice_areas,languages:selected.languages??'',website:selected.website,linkedinUrl:selected.linkedin_url??'',hideBarNumber:true});await load();setEditing(false);setMessage('Profile saved.');requestAnimationFrame(()=>profileEditor.current?.scrollIntoView({block:'start',behavior:'smooth'}));}
+  try{await profileRequest({action:'save',bar:selected.bar_number,headline:selected.headline,bio:selected.bio,practiceAreas:selected.practice_areas,practiceStates:selected.practice_states??'',languages:selected.languages??'',website:selected.website,linkedinUrl:selected.linkedin_url??'',hideBarNumber:true});await load();setEditing(false);setMessage('Profile saved.');requestAnimationFrame(()=>profileEditor.current?.scrollIntoView({block:'start',behavior:'smooth'}));}
   catch(e){setError(e instanceof Error?e.message:'Unable to save.');}finally{setBusy(false);}
  }
  async function photo(file:File|undefined){
@@ -85,6 +86,7 @@ export default function AttorneyAccount({onLogout,logoutBusy}:{onLogout:()=>void
     <label>About you<textarea rows={7} maxLength={5000} value={selected.bio} onChange={e=>setSelected({...selected,bio:e.target.value})} placeholder="Describe your experience and approach"/></label>
     <fieldset className="practice-choices"><legend>Practice areas for discovery</legend><p>Select the areas you practice so people can find your profile.</p>{practiceAreas.map(area=>{const values=selected.practice_areas.split(',').map(v=>v.trim()).filter(Boolean),checked=values.some(v=>v.toLowerCase()===area.name.toLowerCase());return <label key={area.id}><input type="checkbox" checked={checked} onChange={()=>setSelected({...selected,practice_areas:(checked?values.filter(v=>v.toLowerCase()!==area.name.toLowerCase()):[...values,area.name]).join(', ')})}/>{area.name}</label>;})}</fieldset>
     <label>Practice areas and other specialties (comma separated)<input maxLength={500} value={selected.practice_areas} onChange={e=>setSelected({...selected,practice_areas:e.target.value})} placeholder="For example: Family law, mediation"/></label>
+    <PracticeStatesPicker value={selected.practice_states??''} onChange={practice_states=>setSelected({...selected,practice_states})} disabled={busy}/>
     <LanguagePicker value={selected.languages??''} onChange={languages=>setSelected({...selected,languages})} disabled={busy}/>
     <label>Professional website<input type="url" maxLength={500} value={selected.website} onChange={e=>setSelected({...selected,website:e.target.value})} placeholder="https://yourfirm.com"/></label>
     <label>LinkedIn profile URL<input type="url" maxLength={500} value={selected.linkedin_url??''} onChange={e=>setSelected({...selected,linkedin_url:e.target.value})} placeholder="https://www.linkedin.com/in/your-name/"/></label><p className="record-note">Your State Bar name, bar number, membership status, and other imported records are maintained separately.</p><button className="gold-button" disabled={busy}>{busy?'Saving…':'Save profile details'}</button><button type="button" className="outline-button" disabled={busy} onClick={()=>{setEditing(false);void load();}}>Cancel editing</button>

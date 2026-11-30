@@ -2,7 +2,7 @@
 import {FormEvent,useState,useRef} from 'react';
 import {displayBarNumber} from './attorney-identity';
 import {profileRequest,profileClaimRequest} from './profile-request';
-export type PublicProfile={languages?:string;firm_website?:string|null;bar_number:string;headline:string;bio:string;practice_areas:string;website:string;linkedin_url?:string|null;photo_key:string;claimed_at:string;updated_at:string};
+export type PublicProfile={practice_states?:string;mailing_state?:string;languages?:string;firm_website?:string|null;bar_number:string;headline:string;bio:string;practice_areas:string;website:string;linkedin_url?:string|null;photo_key:string;claimed_at:string;updated_at:string};
 export type ProfileState={canClaim?:boolean;firmWebsite?:string|null;firmLinkedInUrl?:string|null;profile:PublicProfile|null;isOwner:boolean;claim:{status:string;review_note:string;firm_email?:string;firm_email_verified_at?:string|null;evidence_name?:string}|null;signedIn:boolean;isAdmin:boolean};
 export default function ClaimProfile({bar,name,state,onRefresh,initialOpen=false}:{bar:string;name:string;state:ProfileState;onRefresh:()=>void;initialOpen?:boolean}){
  const disclosure=useRef<HTMLDetailsElement>(null);

@@ -1,3 +1,4 @@
+import {normalizePracticeStates} from '../../us-states';
 import {normalizeLanguages} from '../../languages';
 import {sendClaimApproval} from '../../../db/claim-approval-email';
 import {attorneyFirmSettings} from '../../../db/submitted-firm';
@@ -21,7 +22,7 @@ export async function POST(request:Request){
   const {user,email}=client||(!passwordOnly?platform:{user:'',email:''}),admin=!passwordOnly&&platform.admin,db=rawDb();
   const action=String(data.action||''),bar=typeof data.bar==='string'?await resolveAttorneyReference(data.bar):'';
   if(action==='view'){
-   const profile=await db.prepare('SELECT bar_number,languages,headline,bio,practice_areas,website,linkedin_url,photo_key,claimed_at,updated_at FROM attorney_profiles WHERE bar_number=?').bind(bar).first();
+   const profile=await db.prepare('SELECT bar_number,practice_states,mailing_state,languages,headline,bio,practice_areas,website,linkedin_url,photo_key,claimed_at,updated_at FROM attorney_profiles WHERE bar_number=?').bind(bar).first();
    const firmWebsite=await attorneyFirmSettings(bar);
    const owned=user?await db.prepare('SELECT bar_number FROM attorney_profiles WHERE bar_number=? AND owner_id=?').bind(bar,user).first():null;
    const claim=user?await db.prepare('SELECT status,review_note,firm_email,firm_email_verified_at,evidence_name FROM profile_claims WHERE bar_number=? AND user_id=? ORDER BY submitted_at DESC LIMIT 1').bind(bar,user).first():null;
@@ -53,14 +54,14 @@ export async function POST(request:Request){
    return Response.json({status:'pending',emailStatus:await sendClaimConfirmation(id,new URL(request.url).origin)});
   }
   if(action==='save'){
-   let languages:string|undefined;try{if(data.languages!==undefined)languages=normalizeLanguages(data.languages);}catch(e){return failure((e as Error).message);}
+   let practiceStates:string|undefined,languages:string|undefined;try{if(data.practiceStates!==undefined)practiceStates=normalizePracticeStates(data.practiceStates);if(data.languages!==undefined)languages=normalizeLanguages(data.languages);}catch(e){return failure((e as Error).message);}
    if(data.hideBarNumber!==undefined&&typeof data.hideBarNumber!=='boolean')return failure('Invalid bar number visibility.');
    const fields=['headline','bio','practiceAreas','website'] as const;
    if(fields.some(f=>typeof data[f]!=='string'))return failure('Invalid profile fields.');
    const headline=(data.headline as string).trim(),bio=(data.bio as string).trim(),practice=(data.practiceAreas as string).trim(),website=(data.website as string).trim();
    if(headline.length>160||bio.length>5000||practice.length>500||website.length>500)return failure('A profile field is too long.');
    if(website){try{const u=new URL(website);if(u.protocol!=='https:'||u.username||u.password)throw new Error();}catch{return failure('Use a complete https:// website address.');}}
-   let linkedin:string|undefined;try{linkedin=linkedInUrl(data.linkedinUrl,'attorney');}catch(e){return failure(e instanceof Error?e.message:'Invalid LinkedIn URL.');}const changed=await db.prepare('UPDATE attorney_profiles SET languages=COALESCE(?,languages),headline=?,bio=?,practice_areas=?,website=?,linkedin_url=COALESCE(?,linkedin_url),hide_bar_number=COALESCE(?,hide_bar_number),updated_at=? WHERE bar_number=? AND owner_id=?').bind(languages??null,headline,bio,practice,website,linkedin??null,1,new Date().toISOString(),bar,user).run();
+   let linkedin:string|undefined;try{linkedin=linkedInUrl(data.linkedinUrl,'attorney');}catch(e){return failure(e instanceof Error?e.message:'Invalid LinkedIn URL.');}const changed=await db.prepare('UPDATE attorney_profiles SET practice_states=COALESCE(?,practice_states),languages=COALESCE(?,languages),headline=?,bio=?,practice_areas=?,website=?,linkedin_url=COALESCE(?,linkedin_url),hide_bar_number=COALESCE(?,hide_bar_number),updated_at=? WHERE bar_number=? AND owner_id=?').bind(practiceStates??null,languages??null,headline,bio,practice,website,linkedin??null,1,new Date().toISOString(),bar,user).run();
    if(!changed.meta.changes)return failure('Only the approved profile owner can edit this attorney.',403);
    return Response.json({saved:true});
   }

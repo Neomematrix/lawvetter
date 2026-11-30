@@ -1,3 +1,4 @@
+import {normalizePracticeStates} from '../app/us-states';
 import {normalizeLanguages} from '../app/languages';
 import {submittedFirmStatement} from './submitted-firm';
 import {isActiveMembership} from '../app/membership-status';
@@ -25,7 +26,7 @@ export async function publishDirectoryListing(item:Listing,status:string,reviewe
  const firmStatement=submittedFirmStatement(firmName,item.notes,item.id,now);
  const result=await db.batch([
   db.prepare("INSERT INTO attorneys(bar_number,license_number,source_id,name,company,city,state,zip,address,county,status,admit_date,law_school,phone,email,source_url,imported_at) SELECT ?,NULLIF(bar_number,''),'owner-reviewed:'||id,name,?,city,state,?,?,?,?,?,?,?,?,?,? FROM directory_submissions WHERE id=? AND kind='lawyer' AND status IN ('pending','approved_for_import') AND notes=? AND "+directoryInsertGuard).bind(attorneyId,firmName,details.zip||'',details.address||'',details.county||'',status,details.admitDate||'',details.lawSchool||'',details.phone||'',details.publicEmail||'',item.official_source_url,now,item.id,item.notes,licenseKey(item.state,item.bar_number||attorneyId),firmDeletionKey(firmName)),
-  db.prepare("INSERT INTO attorney_profiles(bar_number,languages,owner_id,bio,practice_areas,website,linkedin_url,photo_key,claimed_at,updated_at) SELECT ?,?,'',?,?,?,?,?, '',? FROM directory_submissions WHERE id=? AND status IN ('pending','approved_for_import') AND notes=?").bind(attorneyId,normalizeLanguages(details.languages),details.biography||'',details.practiceAreas||'',item.website,details.linkedinUrl??null,details.photoKey||'',now,item.id,item.notes),
+  db.prepare("INSERT INTO attorney_profiles(bar_number,practice_states,languages,owner_id,bio,practice_areas,website,linkedin_url,photo_key,claimed_at,updated_at) SELECT ?,?,?,'',?,?,?,?,?, '',? FROM directory_submissions WHERE id=? AND status IN ('pending','approved_for_import') AND notes=?").bind(attorneyId,normalizePracticeStates(details.practiceStates),normalizeLanguages(details.languages),details.biography||'',details.practiceAreas||'',item.website,details.linkedinUrl??null,details.photoKey||'',now,item.id,item.notes),
   ...(firmStatement?[firmStatement]:[]),
   db.prepare("UPDATE directory_submissions SET status='published',review_note=?,reviewed_at=?,reviewed_by=? WHERE id=? AND status IN ('pending','approved_for_import') AND notes=?").bind(note,now,reviewer,item.id,item.notes)
  ]);if(!result[result.length-1].meta.changes)throw Error('This submission changed during publication. Reload and try again.');

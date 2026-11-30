@@ -67,6 +67,8 @@ export const profileClaims = sqliteTable('profile_claims', {
  reviewedBy: text('reviewed_by'),
 },t=>[index('claims_status_idx').on(t.status),index('claims_user_idx').on(t.userId)]);
 export const attorneyProfiles = sqliteTable('attorney_profiles', {
+ practiceStates: text('practice_states').notNull().default(''),
+ mailingState: text('mailing_state').notNull().default(''),
  languages: text('languages').notNull().default(''),
  hideBarNumber:integer('hide_bar_number').notNull().default(0),
  barNumber: text('bar_number').primaryKey().references(() => attorneys.barNumber),

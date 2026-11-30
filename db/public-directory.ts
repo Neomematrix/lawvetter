@@ -12,7 +12,7 @@ export async function publicDirectory<T>(parameters:Record<string,string|number>
 }
 export async function publicProfileState(bar:string):Promise<ProfileState>{
  const db=rawDb();const [profile,firm]=await Promise.all([
-  db.prepare('SELECT bar_number,languages,headline,bio,practice_areas,website,linkedin_url,photo_key,claimed_at,updated_at FROM attorney_profiles WHERE bar_number=?').bind(bar).first<NonNullable<ProfileState['profile']>>(),
+  db.prepare('SELECT bar_number,practice_states,mailing_state,languages,headline,bio,practice_areas,website,linkedin_url,photo_key,claimed_at,updated_at FROM attorney_profiles WHERE bar_number=?').bind(bar).first<NonNullable<ProfileState['profile']>>(),
   attorneyFirmSettings(bar)
  ]);return {profile:await publicRecords(profile),firmWebsite:firm?.website??null,firmLinkedInUrl:firm?.linkedin_url??null,isOwner:false,claim:null,signedIn:false,isAdmin:false};
 }

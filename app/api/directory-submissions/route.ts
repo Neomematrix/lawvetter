@@ -1,3 +1,4 @@
+import {normalizePracticeStates} from '../../us-states';
 import {normalizeLanguages} from '../../languages';
 import {sendDirectoryApproval,retryDirectoryApprovals} from '../../../db/directory-approval-email';
 import {requireFirmSubmission} from '../../firm-submission-requirements';
@@ -91,7 +92,7 @@ export async function POST(request:Request){
    if(data.practiceAreas!==undefined&&(typeof data.practiceAreas!=='string'||data.practiceAreas.length>500))return failure('Practice areas must be text of 500 characters or fewer.');
    let linkedin:string|undefined,firmLinkedin:string|undefined;try{linkedin=linkedInUrl(data.linkedinUrl,kind==='lawyer'?'attorney':'firm');firmLinkedin=linkedInUrl(data.firmLinkedInUrl,'firm');}catch(e){return failure(e instanceof Error?e.message:'Invalid LinkedIn URL.');}let practiceAreas=kind==='lawyer'?text(data.practiceAreas,500):'';
    if(kind==='lawyer'){const selected=splitPracticeAreas(practiceAreas);if(!selected.length)return failure('Select at least one practice area from the list.');const catalog=await practiceCatalog(db),allowed=new Map([...practiceAreaChoices(),...catalog.areas].map(area=>[area.name.toLowerCase(),area.name]));const names=selected.map(name=>allowed.get(name.toLowerCase()));if(names.some(name=>!name))return failure('Select practice areas from the available options.');practiceAreas=names.join(', ');}
-   let languages='';try{if(kind==='lawyer')languages=normalizeLanguages(data.languages);}catch(e){return failure((e as Error).message);}
+   let practiceStates='',languages='';try{if(kind==='lawyer')practiceStates=normalizePracticeStates(data.practiceStates);if(kind==='lawyer')languages=normalizeLanguages(data.languages);}catch(e){return failure((e as Error).message);}
    let notes=text(data.notes,2500);if(!client&&notes.startsWith('LAWVETTER_'))return failure('Invalid notes.');
    if(client){
     if(!splitPracticeAreas(practiceAreas).some(area=>practiceCategoryId(area)))return failure('Select at least one practice area.');
@@ -99,7 +100,7 @@ export async function POST(request:Request){
     if(await licensedAttorney(state,barNumber,officialSourceUrl))return failure('Your profile is already listed. Search for it and submit a claim instead.',409);
     const publicEmail=text(data.publicEmail,254);if(publicEmail&&!/^\S+@\S+\.\S+$/.test(publicEmail))return failure('Enter a valid public contact email.');
     const admitDate=text(data.admitDate,10);if(admitDate&&!/^\d{4}-\d{2}-\d{2}$/.test(admitDate))return failure('Enter a valid admission date.');
-    notes=encodeAttorneyDraft({languages,owner:client.user,headline:text(data.headline,160),bio:text(data.bio,5000),practiceAreas:text(data.practiceAreas,500),photoKey:'',linkedinUrl:linkedin,firmLinkedInUrl:firmLinkedin,firmWebsite,phone:text(data.phone,80),publicEmail,address:text(data.address,500),county:text(data.county,120),admitDate,lawSchool:text(data.lawSchool,180),notes});
+    notes=encodeAttorneyDraft({practiceStates,languages,owner:client.user,headline:text(data.headline,160),bio:text(data.bio,5000),practiceAreas:text(data.practiceAreas,500),photoKey:'',linkedinUrl:linkedin,firmLinkedInUrl:firmLinkedin,firmWebsite,phone:text(data.phone,80),publicEmail,address:text(data.address,500),county:text(data.county,120),admitDate,lawSchool:text(data.lawSchool,180),notes});
    }
    let checkedPhoto:Awaited<ReturnType<typeof checkSubmissionPhoto>>;try{checkedPhoto=await checkSubmissionPhoto(photo,kind==='firm');}catch(e){return failure(e instanceof Error?e.message:'Invalid photo.');}
    if(!['lawyer','firm'].includes(kind)||name.length<2||!/^([A-Z]{2}|DC)$/.test(state)||submitterName.length<2||!/^\S+@\S+\.\S+$/.test(submitterEmail))return failure('Complete the required contact and listing information.');
@@ -110,7 +111,7 @@ export async function POST(request:Request){
    if(kind==='lawyer'&&data.membershipStatus!==undefined&&data.membershipStatus!=='Member in Good Standing')return failure('Membership status must be Member in Good Standing.');
    const zip=text(data.zip,10);if(zip&&!/^\d{5}(-\d{4})?$/.test(zip))return failure('Enter a 5-digit ZIP code or ZIP+4.');
    const publicEmail=text(data.publicEmail,254);if(publicEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(publicEmail))return failure('Enter a valid public contact email.');
-   notes=withDirectoryDetails(notes,{biography:text(data.biography,2500),...(kind==='lawyer'?{languages,admitDate,lawSchool:text(data.lawSchool,180),membershipStatus:'Member in Good Standing'}:{}),firmWebsite,practiceAreas,zip,address:text(data.address,500),county:text(data.county,120),phone:text(data.phone,80),publicEmail,linkedinUrl:linkedin,firmLinkedInUrl:firmLinkedin});
+   notes=withDirectoryDetails(notes,{biography:text(data.biography,2500),...(kind==='lawyer'?{practiceStates,languages,admitDate,lawSchool:text(data.lawSchool,180),membershipStatus:'Member in Good Standing'}:{}),firmWebsite,practiceAreas,zip,address:text(data.address,500),county:text(data.county,120),phone:text(data.phone,80),publicEmail,linkedinUrl:linkedin,firmLinkedInUrl:firmLinkedin});
    const since=new Date(Date.now()-86400000).toISOString();
    const recent=await db.prepare('SELECT COUNT(*) AS total FROM directory_submissions WHERE submitter_email=? AND submitted_at>=?').bind(submitterEmail,since).first<{total:number}>();
    if(Number(recent?.total||0)>=8)return failure('Submission limit reached. Please try again tomorrow.',429);
@@ -152,7 +153,7 @@ export async function POST(request:Request){
     const firmStatement=submittedFirmStatement(firmName,item!.notes,id,now);
     const created=await db.batch([
      db.prepare("INSERT INTO attorneys(bar_number,license_number,source_id,name,company,city,state,county,status,admit_date,law_school,address,phone,email,source_url,imported_at) SELECT ?,NULLIF(bar_number,''),'owner-reviewed:'||id,name,?,city,state,?,?,?,?,?,?,?,?,? FROM directory_submissions WHERE id=? AND status='pending' AND notes=? AND "+directoryInsertGuard).bind(attorneyId,firmName,draft.county,barStatus,draft.admitDate,draft.lawSchool,draft.address,draft.phone,draft.publicEmail,item!.official_source_url,now,id,item!.notes,licenseKey(item!.state,item!.bar_number),firmDeletionKey(firmName)),
-     db.prepare("INSERT INTO attorney_profiles(bar_number,languages,owner_id,headline,bio,practice_areas,website,linkedin_url,photo_key,claimed_at,updated_at) SELECT ?,?,?,?,?,?,website,?,?,?,? FROM directory_submissions WHERE id=? AND status='pending' AND notes=?").bind(attorneyId,normalizeLanguages(draft.languages),draft.owner,draft.headline,draft.bio,draft.practiceAreas,draft.linkedinUrl??null,draft.photoKey,now,now,id,item!.notes),
+     db.prepare("INSERT INTO attorney_profiles(bar_number,practice_states,languages,owner_id,headline,bio,practice_areas,website,linkedin_url,photo_key,claimed_at,updated_at) SELECT ?,?,?,?,?,?,?,website,?,?,?,? FROM directory_submissions WHERE id=? AND status='pending' AND notes=?").bind(attorneyId,normalizePracticeStates(draft.practiceStates),normalizeLanguages(draft.languages),draft.owner,draft.headline,draft.bio,draft.practiceAreas,draft.linkedinUrl??null,draft.photoKey,now,now,id,item!.notes),
      ...(firmStatement?[firmStatement]:[]),
      db.prepare("UPDATE directory_submissions SET status='published',review_note=?,reviewed_at=?,reviewed_by=? WHERE id=? AND status='pending' AND notes=?").bind(reviewNote,now,user,id,item!.notes)
     ]);if(!created[created.length-1].meta.changes)return failure('This submission changed during review. Reload and verify its latest details.',409);return Response.json({saved:true,published:true,approvalEmailStatus:await sendDirectoryApproval(id)});
