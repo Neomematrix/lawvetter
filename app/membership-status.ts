@@ -17,3 +17,9 @@ export function validatedMembershipStatus(value:string,allowRetired=false):strin
 export function isActiveMembership(value:string|undefined|null):boolean {
  return /^(?:active|(?:active )?member in good standing)$/i.test((value||'').trim().replace(/\s+/g,' '));
 }
+
+// Public display only: preserve the registry's original status in storage.
+export function publicMembershipStatus(value:string|undefined|null,state?:string|null):string {
+ const status=membershipStatus(value);
+ return state?.trim().toUpperCase()==='CA' && /^active$/i.test(status) ? GOOD_STANDING : status;
+}
