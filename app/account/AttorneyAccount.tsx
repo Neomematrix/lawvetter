@@ -64,6 +64,13 @@ export default function AttorneyAccount({onLogout,logoutBusy}:{onLogout:()=>void
    setMessage('Profile photo uploaded.');
   }catch(e){setError(e instanceof Error?e.message:'Unable to upload.');}finally{setBusy(false);}
  }
+ const savedProfile=data?.profiles.find(profile=>profile.bar_number===selected?.bar_number);
+ const selectedAreas=(selected?.practice_areas||'').split(',').map(value=>value.trim()).filter(Boolean);
+ const areaOptions=new Map(practiceAreas.map(area=>[area.name.toLowerCase(),area.name] as const));
+ for(const value of (savedProfile?.practice_areas||'').split(',')){
+  const name=value.trim();
+  if(name&&!areaOptions.has(name.toLowerCase()))areaOptions.set(name.toLowerCase(),name);
+ }
  return <main><SiteHeader/><div className={'page-shell account-page attorney-account-workspace'+(selected?' client-review-account client-slim-workspace lawyer-sidebar-workspace':'')}>
   {!selected&&<header className="attorney-workspace-heading"><div><p className="section-kicker">YOUR PROFESSIONAL WORKSPACE</p><h1>Dashboard</h1><p>Manage your profile, connect with clients, and follow your activity.</p></div></header>}
   {hasFirm&&<ProfessionalWorkspaceSwitch active="attorney"/>}
@@ -83,8 +90,15 @@ export default function AttorneyAccount({onLogout,logoutBusy}:{onLogout:()=>void
     <p className="record-note">Bar numbers are hidden on all public profiles. Your number remains on file for verification and searches.</p>
     <label>Professional headline<input maxLength={160} value={selected.headline} onChange={e=>setSelected({...selected,headline:e.target.value})} placeholder="A short introduction to your practice"/></label>
     <label>About you<textarea rows={7} maxLength={5000} value={selected.bio} onChange={e=>setSelected({...selected,bio:e.target.value})} placeholder="Describe your experience and approach"/></label>
-    <fieldset className="practice-choices"><legend>Practice areas for discovery</legend><p>Select the areas you practice so people can find your profile.</p>{practiceAreas.map(area=>{const values=selected.practice_areas.split(',').map(v=>v.trim()).filter(Boolean),checked=values.some(v=>v.toLowerCase()===area.name.toLowerCase());return <label key={area.id}><input type="checkbox" checked={checked} onChange={()=>setSelected({...selected,practice_areas:(checked?values.filter(v=>v.toLowerCase()!==area.name.toLowerCase()):[...values,area.name]).join(', ')})}/>{area.name}</label>;})}</fieldset>
-    <label>Practice areas and other specialties (comma separated)<input maxLength={500} value={selected.practice_areas} onChange={e=>setSelected({...selected,practice_areas:e.target.value})} placeholder="For example: Family law, mediation"/></label>
+    <fieldset className="practice-choices"><legend>Practice areas</legend><p>Select all that apply.</p>
+     {Array.from(areaOptions,([key,name])=>{
+      const checked=selectedAreas.some(value=>value.toLowerCase()===key);
+      return <label key={key}><input type="checkbox" checked={checked} onChange={()=>{
+       const next=checked?selectedAreas.filter(value=>value.toLowerCase()!==key):[...selectedAreas,name];
+       setSelected({...selected,practice_areas:next.join(', ')});
+      }}/>{name}</label>;
+     })}
+    </fieldset>
     <LanguagePicker value={selected.languages??''} onChange={languages=>setSelected({...selected,languages})} disabled={busy}/>
     <label>Professional website<input type="url" maxLength={500} value={selected.website} onChange={e=>setSelected({...selected,website:e.target.value})} placeholder="https://yourfirm.com"/></label>
     <label>LinkedIn profile URL<input type="url" maxLength={500} value={selected.linkedin_url??''} onChange={e=>setSelected({...selected,linkedin_url:e.target.value})} placeholder="https://www.linkedin.com/in/your-name/"/></label><p className="record-note">Your State Bar name, bar number, membership status, and other imported records are maintained separately.</p><button className="gold-button" disabled={busy}>{busy?'Saving…':'Save profile details'}</button><button type="button" className="outline-button" disabled={busy} onClick={()=>{setEditing(false);void load();}}>Cancel editing</button>
