@@ -40,3 +40,18 @@ test('Only successful release-addressed assets receive immutable browser caching
  ])assert.notEqual((await fetchAsset(path,200,headers)).headers.get('Cache-Control'),'public, max-age=31536000, immutable');
  assert.equal((await fetchAsset('/api/lv-assets-'+release+'/missing.js',404)).headers.get('Cache-Control'),'no-store');
 });
+
+test('HTML fallback and wrong MIME types are rejected without caching',async()=>{
+ const release='11111111-2222-3333-4444-555555555555';
+ for(const [file,type] of [['entry.js','text/html'],['entry.js','text/plain'],['entry.js',''],['style.css','application/javascript']]){
+  const response=await exports.siteAssetResponse(new Request('https://www.lawvetter.com/api/lv-assets-'+release+'/'+file),{fetch:async()=>new Response('invalid',{headers:{'Content-Type':type,'Cache-Control':'public, max-age=3600'}})});
+  assert.equal(response.status,502);
+  assert.equal(response.headers.get('Cache-Control'),'no-store');
+  assert.equal(response.headers.get('CDN-Cache-Control'),'no-store');
+ }
+});
+test('Binding errors return an uncached 503 rather than an uncaught exception',async()=>{
+ const response=await exports.siteAssetResponse(new Request('https://www.lawvetter.com/api/site-assets/entry.js'),{fetch:async()=>{throw new Error('unavailable');}});
+ assert.equal(response.status,503);
+ assert.equal(response.headers.get('Cache-Control'),'no-store');
+});
