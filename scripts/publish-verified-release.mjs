@@ -84,7 +84,12 @@ export async function publishHostedSite({tools,projectId,previous,candidate,live
   // bundled assets. Require the durable seal before switching that Worker out.
   const activeCatalog=await fetch(new URL('/client-release-catalog.json',live),{cache:'no-store',redirect:'error'});
   if(!activeCatalog.ok)throw Error('Previous release catalog unavailable');
-  const prior=await activeCatalog.json();
+  let prior=await activeCatalog.json();
+  if(prior.release!==previous.release){
+   const bridge=await fetch(new URL('/bridge-previous-catalog.json',live),{cache:'no-store',redirect:'error'});
+   if(!bridge.ok)throw Error('Previous bridge catalog unavailable');
+   prior=await bridge.json();
+  }
   if(!previous.release || prior.release!==previous.release || !prior.files?.length)
    throw Error('Previous release identity mismatch');
   const seal=await fetch(new URL('/api/internal/release-seal/'+previous.release,live),{cache:'no-store',redirect:'error',headers:{'User-Agent':publisherUserAgent,Authorization:'Bearer '+secret}});
