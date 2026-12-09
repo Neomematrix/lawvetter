@@ -14,6 +14,7 @@ declare const __LAWVETTER_BUILD_ID__: string;
 
 interface Env {
   ASSETS: Fetcher;
+  PROFILE_PHOTOS?: R2Bucket;
   DB: D1Database;
   IMAGES: {
     input(stream: ReadableStream): {
@@ -50,7 +51,7 @@ const worker = {
     if(invalidCity)return invalidCity;
     const recoveryResponse=browserRecoveryResponse(request);
     if(recoveryResponse)return recoveryResponse;
-    const assetResponse=await siteAssetResponse(request,env.ASSETS);
+    const assetResponse=await siteAssetResponse(request,env.ASSETS,env.PROFILE_PHOTOS);
     if(assetResponse)return assetResponse;
 
     // Load chart-only image code only for its dedicated public image endpoint.
