@@ -6,7 +6,7 @@ export async function POST(request:Request){
  try{
   const text=await request.text();if(text.length>2048)return new Response(null,{status:413});
   const data=JSON.parse(text) as {kind?:unknown;path?:unknown;message?:unknown};
-  if(typeof data.kind!=='string'||!['asset','javascript','preload','rejection','document','blank'].includes(data.kind)||typeof data.path!=='string'||typeof data.message!=='string')return new Response(null,{status:400});
+  if(typeof data.kind!=='string'||!['asset','javascript','preload','rejection','document','blank','recovery-exhausted'].includes(data.kind)||typeof data.path!=='string'||typeof data.message!=='string')return new Response(null,{status:400});
   const report={kind:data.kind,path:data.path.split('?')[0].slice(0,180),message:data.message.slice(0,300)};
   if(data.kind==='document')console.info('LawVetter browser startup',JSON.stringify(report));
   else console.error('LawVetter browser startup',JSON.stringify(report));
