@@ -1,6 +1,6 @@
 // Use the live API dispatch path for release assets. Static requests can remain
 // pinned to an older hosting Worker after a publication.
-export async function siteAssetResponse(request:Request,assets:Fetcher):Promise<Response|null>{
+export async function siteAssetResponse(request:Request,assets:Fetcher,archive?:R2Bucket):Promise<Response|null>{
  const url=new URL(request.url);
  if(!['GET','HEAD'].includes(request.method))return null;
  const released=/^\/api\/lv-assets-([0-9a-f-]{36})\//.exec(url.pathname);
@@ -8,7 +8,20 @@ export async function siteAssetResponse(request:Request,assets:Fetcher):Promise<
  url.pathname=released?url.pathname.replace(released[0],'/assets/'+released[1]+'/'):url.pathname.replace('/api/site-assets/','/assets/');
  const failureHeaders={'Cache-Control':'no-store','CDN-Cache-Control':'no-store','Content-Type':'text/plain; charset=utf-8'};
  let response:Response;
- try{response=await assets.fetch(new Request(url,request));}
+ try{
+  // Only allow compiled public asset keys; never expose arbitrary bucket objects.
+  const key=released?url.pathname.slice('/assets/'.length):'';
+  if(archive&&released&&/^[0-9a-f-]{36}\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:m?js|css|woff2?|png|jpe?g|webp|avif|svg)$/.test(key)&&!key.includes('..')){
+   const object=request.method==='HEAD'?await archive.head('release-assets/v1/'+key):await archive.get('release-assets/v1/'+key);
+   if(object){
+    const headers=new Headers();
+    object.writeHttpMetadata(headers);
+    headers.set('ETag',object.httpEtag);
+    headers.set('X-Content-Type-Options','nosniff');
+    response=new Response('body' in object?object.body as ReadableStream:null,{headers});
+   }else response=await assets.fetch(new Request(url,request));
+  }else response=await assets.fetch(new Request(url,request));
+ }
  catch(error){
   console.error('Release asset fetch unavailable',url.pathname,error instanceof Error?error.name:'Unknown error');
   return new Response(request.method==='HEAD'?null:'Asset temporarily unavailable',{status:503,headers:failureHeaders});
