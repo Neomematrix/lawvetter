@@ -4,6 +4,7 @@ import {configurePublicReadScope} from '../db/public-read-cache';
 import {readDeadline} from '../app/read-json';
 import {invalidCityResponse} from './city-routes';
 import {publicCachePolicy,cachedPublicResponse} from './public-cache';
+import {stageRelease} from './stage-release';
 import {siteAssetResponse} from './site-assets';
 import {browserRecoveryResponse} from './browser-recovery';
 import {landingPerformanceResponse} from './landing-performance';
@@ -14,7 +15,8 @@ declare const __LAWVETTER_BUILD_ID__: string;
 
 interface Env {
   ASSETS: Fetcher;
-  PROFILE_PHOTOS?: R2Bucket;
+  RELEASE_PUBLISH_SECRET?:string;
+  PROFILE_PHOTOS: R2Bucket;
   DB: D1Database;
   IMAGES: {
     input(stream: ReadableStream): {
@@ -42,6 +44,7 @@ configurePublicReadScope(()=>publicReadScope.getStore()||{});
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    if(url.pathname === '/api/internal/release-lock'||url.pathname === '/api/internal/stage-release'||url.pathname.startsWith('/api/internal/release-seal/'))return stageRelease(request,env.ASSETS,env.PROFILE_PHOTOS,env.RELEASE_PUBLISH_SECRET);
     if(url.pathname === '/api/site-release') {
       const headers = {'Content-Type':'application/json', 'Cache-Control':'no-store, max-age=0', 'CDN-Cache-Control':'no-store', 'X-Robots-Tag':'noindex'};
       if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});

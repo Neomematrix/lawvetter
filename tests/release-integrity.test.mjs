@@ -23,6 +23,14 @@ test('release integrity covers lazy modules, their CSS and referenced assets',as
   await writeFile(join(client,'assets/firm.js'),'<!doctype html><html></html>');
   await assert.rejects(verifyReleaseAssets(root),/HTML instead of asset/);
   await writeFile(join(client,'assets/firm.js'),'export {}');
+  await writeFile(join(client,'assets/entry.js'),"import('./unlisted.js')");
+  await assert.rejects(verifyReleaseAssets(root),/unlisted\.js/);
+  await writeFile(join(client,'assets/entry.js'),'export {}');
+  await writeFile(join(client,'assets/orphan.js'),'import(`./missing-template.js`)');
+  await assert.rejects(verifyReleaseAssets(root),/missing-template/);
+  await rm(join(client,'assets/orphan.js'));
+  await writeFile(join(client,'assets/firm.css'),'body{background:url("./unlisted.svg")}');
+  await assert.rejects(verifyReleaseAssets(root),/unlisted\.svg/);
   manifest.entry.dynamicImports=['missing'];
   await save();
   await assert.rejects(verifyReleaseAssets(root),/Missing dependency/);
