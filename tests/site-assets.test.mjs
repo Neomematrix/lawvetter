@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import ts from 'typescript';
 import vm from 'node:vm';
 const exports={};
-vm.runInNewContext(ts.transpileModule(fs.readFileSync('worker/site-assets.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports,Request,Response,URL});
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('worker/site-assets.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports,Request,Response,Headers,URL});
 test('Live asset endpoint fetches the exact compiled file with the correct content type',async()=>{
  let fetched;
  const response=await exports.siteAssetResponse(new Request('https://www.lawvetter.com/api/site-assets/release/index.css?v=1'),{fetch:async req=>{fetched=req;return new Response('body{}',{headers:{'Content-Type':'text/css'}});}});
@@ -41,6 +41,22 @@ test('Only successful release-addressed assets receive immutable browser caching
  assert.equal((await fetchAsset('/api/lv-assets-'+release+'/missing.js',404)).headers.get('Cache-Control'),'no-store');
 });
 
+test('Release WebP URLs preserve GET, HEAD and range requests after image sharing', async()=>{
+ const release='11111111-2222-3333-4444-555555555555';
+ for(const path of ['/assets/'+release,'/api/site-assets/'+release,'/api/lv-assets-'+release]){
+  for(const method of ['GET','HEAD']){
+   const request=new Request('https://www.lawvetter.com'+path+'/photo-hash.webp?v=1',{method,headers:{Range:'bytes=0-10'}});
+   await exports.siteAssetResponse(request,{fetch:async incoming=>{
+    assert.equal(new URL(incoming.url).pathname,'/assets/shared-webp/photo-hash.webp');
+    assert.equal(new URL(incoming.url).search,'?v=1');
+    assert.equal(incoming.method,method);
+    assert.equal(incoming.headers.get('Range'),'bytes=0-10');
+    return new Response(null,{status:206});
+   }});
+  }
+ }
+});
+
 test('HTML fallback and wrong MIME types are rejected without caching',async()=>{
  const release='11111111-2222-3333-4444-555555555555';
  for(const [file,type] of [['entry.js','text/html'],['entry.js','text/plain'],['entry.js',''],['style.css','application/javascript']]){
@@ -54,4 +70,31 @@ test('Binding errors return an uncached 503 rather than an uncaught exception',a
  const response=await exports.siteAssetResponse(new Request('https://www.lawvetter.com/api/site-assets/entry.js'),{fetch:async()=>{throw new Error('unavailable');}});
  assert.equal(response.status,503);
  assert.equal(response.headers.get('Cache-Control'),'no-store');
+});
+
+test('an earlier release module loads from the archive without the current deployment',async()=>{
+ const release='11111111-1111-4111-8111-111111111111';
+ const archive={get:async key=>{
+  assert.equal(key,'client-releases/v1/'+release+'/lazy.js');
+  return {body:'export default 42',size:17,httpEtag:'"v1"',writeHttpMetadata(headers){headers.set('Content-Type','text/javascript');}};
+ }};
+ for(const prefix of ['/api/lv-assets-','/assets/']){
+  const url='https://www.lawvetter.com'+prefix+release+'/lazy.js';
+  const response=await exports.siteAssetResponse(new Request(url),{fetch(){throw Error('missing deployment');}},archive);
+  assert.equal(await response.text(),'export default 42');
+  assert.equal(response.headers.get('Content-Type'),'text/javascript');
+ }
+});
+
+test('a warm versioned module stays available when archive and binding go offline',async()=>{
+ const url='https://www.lawvetter.com/api/lv-assets-11111111-1111-4111-8111-111111111111/lazy.js';
+ const copies=new Map(),pending=[];
+ const edge={cache:{match:async req=>copies.get(req.url)?.clone(),put:async(req,res)=>{copies.set(req.url,res);}},waitUntil:work=>pending.push(work)};
+ const binding={fetch(){throw Error('offline');}};
+ const archive={get:async()=>({body:'export {}',size:9,httpEtag:'"1"',writeHttpMetadata(h){h.set('Content-Type','text/javascript');}})};
+ await exports.siteAssetResponse(new Request(url+'?v=1'),binding,archive,edge);
+ await Promise.all(pending);
+ const recovered=await exports.siteAssetResponse(new Request(url),binding,undefined,edge);
+ assert.equal(await recovered.text(),'export {}');
+ assert.equal(copies.size,1);
 });
