@@ -1,4 +1,5 @@
 import test from 'node:test';
+import * as membershipStatus from '../app/membership-status.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -12,7 +13,7 @@ const employment={};vm.runInNewContext(ts.transpileModule(fs.readFileSync('app/e
 const stubs={
  './employment':employment,
  'react':{useEffect:()=>{},useRef:()=>({current:null}),useState:value=>[value,()=>{}]},'react/jsx-runtime':jsx,
- './record-directory-visit':{recordDirectoryVisit:()=>{}},'./membership-status':{membershipStatus:value=>value},
+ './record-directory-visit':{recordDirectoryVisit:()=>{}},'./membership-status':membershipStatus,
  './practice-icons':{practiceIcon:()=>null},'./practice-category':{splitPracticeAreas:value=>value?value.split(','):[],practiceCategoryId:value=>value.toLowerCase()},
  './practice-catalog':{practiceAreas:[]},'./attorney-photo':{attorneyPhoto:()=>undefined},'./profile-request':{profileRequest:async()=>({})},
  './Shortlist':{SaveAttorneyButton:()=>null},'./FirmLink':{FirmLink:({name})=>React.createElement('a',null,name)},'./seo':{attorneyPath:()=>'/attorney',absoluteUrl:x=>x}

@@ -25,18 +25,23 @@ const readLocalDirectory=publicReadCache(async()=>{
 },60000,5000);
 export const localDirectory=cache(readLocalDirectory);
 
- // A city page must not depend on the nationwide navigation roster.
- // Preserve the same source/owner membership rules for this exact market.
- export const localMarket=cache(async(id:string,practice:string)=>{
-  const location=verifiedCityById(id);
-  if(!location||practice==='judge')return null;
-  const db=rawDb(),catalog=await practiceCatalog(db);
-  const area=catalog.areas.find(a=>a.id===practice);
-  if(!area)return null;
-  const assigned=catalog.bars.get(practice)||new Set<string>();
-  const candidates=new Set([...assigned,...Object.keys(practiceSources).filter(bar=>practiceSources[bar].areas.includes(practice))]);
-  if(!candidates.size)return null;
-  const {results}=await db.prepare("SELECT a.bar_number,a.owner_edited,EXISTS(SELECT 1 FROM attorney_profiles p WHERE p.bar_number=a.bar_number) AS has_profile FROM attorneys a WHERE lower(trim(a.city))=? AND a.state=? AND "+activeMembershipSQL('a')+" AND a.bar_number IN (SELECT value FROM json_each(?))").bind(location.city.toLowerCase(),location.state,JSON.stringify([...candidates])).all<{bar_number:string;owner_edited:number;has_profile:number}>();
-  if(!results.some(row=>assigned.has(row.bar_number)||(!(row.owner_edited===1&&row.has_profile)&&practiceSources[row.bar_number]?.areas.includes(practice))))return null;
-  return {location:{...location,name:location.city+', '+location.state},area};
- });
+// Keep market validation scoped to candidate attorneys for this one practice.
+export const localMarket=cache(async(id:string,practice:string)=>{
+ const location=verifiedCityById(id);
+ if(!location||practice==='judge')return null;
+ const db=rawDb(),catalog=await practiceCatalog(db);
+ const area=catalog.areas.find(a=>a.id===practice);
+ if(!area)return null;
+ const assigned=catalog.bars.get(practice)||new Set<string>();
+ const sourced=Object.keys(practiceSources).filter(bar=>practiceSources[bar].areas.includes(practice));
+ const candidates=[...new Set([...assigned,...sourced])];
+ if(!candidates.length)return null;
+ const {results}=await db.prepare(
+  "SELECT a.bar_number,a.owner_edited,EXISTS(SELECT 1 FROM attorney_profiles p WHERE p.bar_number=a.bar_number) AS has_profile "+
+  "FROM json_each(?) candidate CROSS JOIN attorneys a ON a.bar_number=candidate.value "+
+  "WHERE lower(trim(a.city))=? AND a.state=? AND "+activeMembershipSQL('a')
+ ).bind(JSON.stringify(candidates),location.city.toLowerCase(),location.state)
+  .all<{bar_number:string;owner_edited:number;has_profile:number}>();
+ if(!results.some(row=>assigned.has(row.bar_number)||(!(row.owner_edited===1&&row.has_profile)&&practiceSources[row.bar_number]?.areas.includes(practice))))return null;
+ return {location:{...location,name:location.city+', '+location.state},area};
+});

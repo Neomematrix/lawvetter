@@ -1,0 +1,249 @@
+{
+  "provider": "Unsplash",
+  "license": "https://unsplash.com/license",
+  "retrieved": "2026-10-20",
+  "images": [
+    {
+      "file": "public/practice-banners/business.webp",
+      "source": "https://images.unsplash.com/photo-1507527382641-97e681511c9b?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1800,
+        1200
+      ],
+      "bytes": 187894
+    },
+    {
+      "file": "public/practice-banners/family.webp",
+      "source": "https://images.unsplash.com/photo-1685873875872-ecd77ba5a2b0?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        800,
+        1200
+      ],
+      "bytes": 67036
+    },
+    {
+      "file": "public/practice-banners/courthouse.webp",
+      "source": "https://images.unsplash.com/photo-1636652966850-5ac4d02370e9?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1800,
+        1200
+      ],
+      "bytes": 244690
+    },
+    {
+      "file": "public/practice-banners/estate.webp",
+      "source": "https://images.unsplash.com/photo-1737704295069-d2b7ababda36?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        857,
+        1200
+      ],
+      "bytes": 93962
+    },
+    {
+      "file": "public/practice-banners/immigration.webp",
+      "source": "https://images.unsplash.com/photo-1726017842524-d9decfd19953?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1800,
+        1200
+      ],
+      "bytes": 167328
+    },
+    {
+      "file": "public/practice-banners/employment.webp",
+      "source": "https://images.unsplash.com/photo-1568992688065-536aad8a12f6?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1800,
+        1013
+      ],
+      "bytes": 206282
+    },
+    {
+      "file": "public/practice-banners/personal-injury.webp",
+      "source": "https://images.unsplash.com/photo-1687269832461-c902606f2c2d?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1800,
+        1013
+      ],
+      "bytes": 299438
+    },
+    {
+      "file": "public/practice-banners/aviation.webp",
+      "source": "https://images.unsplash.com/photo-1674814343675-23c631bfd3ab?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1800,
+        1200
+      ],
+      "bytes": 376896
+    },
+    {
+      "file": "public/practice-banners/real-estate.webp",
+      "source": "https://images.unsplash.com/photo-1595177185265-0624cef6d25c?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1600,
+        1200
+      ],
+      "bytes": 272648
+    },
+    {
+      "file": "public/practice-banners/finance.webp",
+      "source": "https://images.unsplash.com/photo-1709880945165-d2208c6ad2ec?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1799,
+        1200
+      ],
+      "bytes": 58478
+    },
+    {
+      "file": "public/practice-banners/entertainment.webp",
+      "source": "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1800,
+        1200
+      ],
+      "bytes": 201446
+    },
+    {
+      "file": "public/practice-banners/cannabis.webp",
+      "source": "https://images.unsplash.com/photo-1631111893160-ccd28c04302d?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1800,
+        1200
+      ],
+      "bytes": 464946
+    },
+    {
+      "file": "public/practice-banners/invention.webp",
+      "source": "https://images.unsplash.com/photo-1705579608642-19a05c1b7b96?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1799,
+        1200
+      ],
+      "bytes": 174110
+    },
+    {
+      "file": "public/practice-banners/criminal-defense.webp",
+      "source": "https://images.unsplash.com/photo-1575282343536-469af953c6e7?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1799,
+        1200
+      ],
+      "bytes": 267620
+    },
+    {
+      "file": "public/practice-banners/consumer.webp",
+      "source": "https://images.unsplash.com/photo-1760565030346-4b947220fe3a?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1797,
+        1200
+      ],
+      "bytes": 59920
+    },
+    {
+      "file": "public/practice-banners/workers.webp",
+      "source": "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1800,
+        1192
+      ],
+      "bytes": 359126
+    },
+    {
+      "file": "public/practice-banners/contracts.webp",
+      "source": "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1799,
+        1200
+      ],
+      "bytes": 72198
+    },
+    {
+      "file": "public/practice-banners/disability.webp",
+      "source": "https://images.unsplash.com/photo-1728889156277-33f9bb0230a9?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        800,
+        1200
+      ]
+    },
+    {
+      "file": "public/practice-banners/tax.webp",
+      "source": "https://images.unsplash.com/photo-1554224154-26032ffc0d07?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1708,
+        1200
+      ],
+      "bytes": 98092
+    },
+    {
+      "file": "public/practice-banners/judge.webp",
+      "source": "https://images.unsplash.com/photo-1676181739859-08330dea8999?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1800,
+        1200
+      ],
+      "bytes": 52166
+    },
+    {
+      "file": "public/practice-banners/patent.webp",
+      "source": "https://images.unsplash.com/photo-1762146828422-50a8bd416d3c?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        900,
+        1200
+      ],
+      "bytes": 117262
+    },
+    {
+      "file": "public/practice-banners/labor.webp",
+      "source": "https://images.unsplash.com/photo-1716643863806-989dd76ae093?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1600,
+        1200
+      ],
+      "bytes": 224734
+    },
+    {
+      "file": "public/practice-banners/international-arbitration.webp",
+      "source": "https://images.unsplash.com/photo-1573166364839-1bfe9196c23e?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1797,
+        1200
+      ],
+      "bytes": 130936
+    },
+    {
+      "file": "public/practice-banners/civil-litigation.webp",
+      "source": "https://images.unsplash.com/photo-1660784670019-33a36fd82515?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1800,
+        1200
+      ],
+      "bytes": 302930
+    },
+    {
+      "file": "public/practice-banners/commercial-litigation.webp",
+      "source": "https://images.unsplash.com/photo-1676181739500-e1291b113370?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        800,
+        1200
+      ],
+      "bytes": 36638
+    },
+    {
+      "file": "public/practice-banners/business-and-commercial-disputes.webp",
+      "source": "https://images.unsplash.com/photo-1688491275469-e9efed525fbc?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        1600,
+        1200
+      ],
+      "bytes": 353544
+    },
+    {
+      "file": "public/practice-banners/litigation-and-disputes.webp",
+      "source": "https://images.unsplash.com/photo-1680062422826-f08b4e22e3c4?auto=format&fit=max&w=1800&q=85",
+      "size": [
+        944,
+        1200
+      ],
+      "bytes": 162036
+    }
+  ]
+}

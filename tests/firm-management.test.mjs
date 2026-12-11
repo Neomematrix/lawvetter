@@ -49,6 +49,7 @@ test('private inbox and analytics require firm scope; Google visits and internal
 
 test('analytics ranges include full recorded history, keep totals aligned, and retain access checks',async()=>{const x=await fixture();try{
  await x.approve();const insights=await x.load('app/api/account/insights/route.ts'),now=Date.now(),stamp=days=>new Date(now-days*86400000).toISOString();
+ for(const days of [150,15])x.sql.prepare('INSERT INTO google_firm_arrivals(event_key,firm_key,firm_name,created_at) VALUES(?,?,?,?)').run(nodeCrypto.randomUUID(),'alpha','Alpha',stamp(days));
  for(const days of [150,15,1])x.sql.prepare('INSERT INTO firm_search_events(event_id,firm_key,firm_name,created_at) VALUES(?,?,?,?)').run(nodeCrypto.randomUUID(),'alpha','Alpha',stamp(days));
  x.sql.prepare('INSERT INTO firm_search_events(event_id,firm_key,firm_name,created_at) VALUES(?,?,?,?)').run(nodeCrypto.randomUUID(),'beta','Beta',stamp(1));
  for(const [days,source] of [[150,'google'],[15,'google'],[1,'direct']])x.sql.prepare('INSERT INTO directory_page_views(event_id,target_kind,target_key,source,created_at) VALUES(?,?,?,?,?)').run(nodeCrypto.randomUUID(),'firm','alpha',source,stamp(days));

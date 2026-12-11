@@ -1,4 +1,4 @@
-import candidates from '../../../../data/florida-personal-injury-with-photos.json';
+import candidates from '../../../../data/florida-member-repair-candidates.json';
 import verified from '../../../../data/florida-member-verified-records.json';
 import {rawDb} from '../../../../db/raw';
 import {parseFloridaMember,applyFloridaVerification,FloridaVerification} from '../../../../db/florida-member-repair';
