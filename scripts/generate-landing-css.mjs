@@ -6,14 +6,16 @@ import {gzipSync} from 'node:zlib';
 
 // Conservative, route-local critical CSS. The complete original stylesheet is
 // still loaded asynchronously, including every other route and interaction.
-// Follow relative component imports, including lazy views used by navigation.
+// Follow components used by the initial home and charts views.
 const visited=new Set(),tokens=new Set();
 function visit(file){
  if(visited.has(file)||!fs.existsSync(file))return;
  visited.add(file);
  const source=fs.readFileSync(file,'utf8');
  for(const token of source.match(/[a-zA-Z_][\w-]*/g)||[])tokens.add(token);
- for(const match of source.matchAll(/(?:from\s*|import\s*\()\s*['"](\.[^'"]+)['"]/g)){
+ const runtimeSource=source.replace(/^import\s+type\b[^;]+;/gm,'');
+ for(const match of runtimeSource.matchAll(/(?:from\s*|import\s*\()\s*['"](\.[^'"]+)['"]/g)){
+  if(match[1]==='./DiscoveryHome'||match[1]==='./ShortlistPage')continue;
   const base=path.resolve(path.dirname(file),match[1]);
   for(const ext of ['.tsx','.ts'])if(fs.existsSync(base+ext)){visit(base+ext);break;}
  }

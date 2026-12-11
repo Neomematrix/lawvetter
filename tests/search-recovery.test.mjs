@@ -15,9 +15,9 @@ test('Firm search suggests firms and selects the firm with keyboard',async()=>{
 });
 test('Failed deployment scripts preserve the page and show a cache-busting reload link',async()=>{
  const m=await load('app/asset-recovery.ts',vm.createContext({})),listeners={},storage=new Map();let reloads=0;const dom=new JSDOM('<body></body>');
- const context=vm.createContext({URL,Date,document:dom.window.document,sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},location:{href:'https://lawvetter.test/firm?name=Example',reload:()=>reloads++},addEventListener:(name,fn)=>listeners[name]=fn});
+ const context=vm.createContext({URL,Date,setTimeout,document:dom.window.document,sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},location:{href:'https://lawvetter.test/firm?name=Example&_lv_reload=1',replace:()=>reloads++},addEventListener:(name,fn)=>listeners[name]=fn});
  vm.runInContext(m.assetRecoveryScript,context);listeners.error({target:{tagName:'IMG',src:'/api/profile-photo'}});assert.equal(reloads,0);listeners.error({target:{tagName:'SCRIPT',src:'https://lawvetter.test/assets/FirmProfile.js'}});assert.equal(reloads,0);listeners.error({target:{tagName:'SCRIPT',src:'/assets/other.js'}});assert.equal(reloads,0);
- vm.runInContext(m.assetRecoveryScript,context);listeners['vite:preloadError']({preventDefault(){}});assert.equal(reloads,0);assert.match(dom.window.document.querySelector('[role=alert]').textContent,/Reload page/);assert.match(dom.window.document.querySelector('a').href,/^https:\/\/lawvetter.test\/firm\?name=Example&_lv_reload=\d+$/);dom.window.close();
+ vm.runInContext(m.assetRecoveryScript,context);listeners['vite:preloadError']({preventDefault(){}});listeners.DOMContentLoaded();assert.equal(reloads,0);assert.match(dom.window.document.querySelector('[role=alert]').textContent,/Reload page/);assert.match(dom.window.document.querySelector('a').href,/^https:\/\/lawvetter.test\/firm\?name=Example&_lv_reload=\d+$/);dom.window.close();
 });
 
 
