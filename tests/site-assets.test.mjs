@@ -98,3 +98,20 @@ test('a warm versioned module stays available when archive and binding go offlin
  assert.equal(await recovered.text(),'export {}');
  assert.equal(copies.size,1);
 });
+
+test('Invalid archive CSS, empty assets and HTML fallback cannot become immutable successes',async()=>{
+ const release='11111111-1111-4111-8111-111111111111';
+ for(const [path,size,mime] of [
+  ['/api/lv-assets-'+release+'/style.css',15,'text/html'],
+  ['/api/lv-assets-'+release+'/style.css',0,'text/css'],
+  ['/api/site-assets/shared-css/'+'a'.repeat(64)+'.css',15,'text/plain'],
+  ['/assets/'+release+'/photo.webp',15,'text/html'],
+  ['/assets/'+release+'/photo.webp',0,'image/webp'],
+  ['/api/lv-assets-'+release+'/entry.js',0,'text/javascript'],
+ ]){
+  const archive={get:async()=>({size,httpEtag:'"bad"',body:new ReadableStream({start(c){c.close()}}),writeHttpMetadata(h){h.set('Content-Type',mime)}})};
+  const result=await exports.siteAssetResponse(new Request('https://www.lawvetter.com'+path),{fetch:async()=>new Response('missing',{status:404})},archive);
+  assert.equal(result.status,404);
+  assert.equal(result.headers.get('Cache-Control'),'no-store');
+ }
+});
