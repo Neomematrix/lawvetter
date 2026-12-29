@@ -31,13 +31,16 @@ export async function siteAssetResponse(request:Request,assets:Fetcher,archive?:
    object.writeHttpMetadata(headers);
    headers.set('Content-Length',String(object.size));
    const mime=(headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
-   const validModule=!module || (object.size>0 && /^(?:text|application)\/(?:javascript|ecmascript|x-javascript)$/.test(mime));
-   if(validModule){
+   const stylesheet=/\.css$/i.test(url.pathname);
+   const validAsset=object.size>0 && (module
+    ? /^(?:text|application)\/(?:javascript|ecmascript|x-javascript)$/.test(mime)
+    : stylesheet ? mime==='text/css' : !!mime && mime!=='text/html');
+   if(validAsset){
     const result=new Response('body' in object ? (object as R2ObjectBody).body : null,{headers});
     if(cacheKey && edge)edge.waitUntil(edge.cache.put(cacheKey,result.clone()).catch(()=>{}));
     return result;
    }
-   console.error('Invalid archived release module',url.pathname);
+   console.error('Invalid archived release asset',url.pathname);
    if('body' in object)void (object as R2ObjectBody).body.cancel().catch(()=>{});
   }
  }
