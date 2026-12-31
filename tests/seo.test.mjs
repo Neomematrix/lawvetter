@@ -40,3 +40,12 @@ test('Royal & Cross attorneys share one verified firm roster',async()=>{
  assert.match(rosters,/verifiedFirmForAttorney\(bar:string\).*crossRoster/);
  for(const bar of ['501513','238455','128532'])assert.match(websites,new RegExp('"'+bar+'": "https:\\/\\/crossfamilylaw\\.com\\/"'));
 });
+
+test('Hire a lawyer has targeted search metadata, the clean canonical URL, and sitemap discovery',async()=>{
+ const [page,sitemap]=await Promise.all([source('app/hire-lawyer/page.tsx'),source('db/sitemaps.ts')]);
+ assert.match(page,/title:'Find and Hire an Attorney Near You'/);
+ assert.match(page,/description:'Find an attorney near you with LawVetter\./);
+ assert.match(page,/canonical:SITE_ORIGIN\+'\/hire-lawyer'/);
+ assert.match(sitemap,/path:'\/hire-lawyer'/);
+ assert.doesNotMatch(page,/noindex|index:false/);
+});
